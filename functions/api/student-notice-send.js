@@ -29,6 +29,10 @@ export async function onRequestPost({ request, env }) {
   if (account.error) return json({ error: account.error }, account.status);
 
   const data = await request.json().catch(() => null);
+  const reason = typeof data?.reason === "string" ? data.reason.trim().replace(/\s+/g, " ") : "";
+  if (!reason || reason.length > 120) {
+    return json({ error: "Enter a vacation reason of up to 120 characters." }, 400);
+  }
   if (typeof data?.student_id !== "string" || !data.student_id ||
       !validDate(data.start) || !validDate(data.end) || !validDate(data.resume) ||
       data.start > data.end || data.resume <= data.end) {
@@ -64,9 +68,9 @@ export async function onRequestPost({ request, env }) {
           language: { code: "en" },
           components: [{
             type: "body",
-            parameters: [data.start, data.end, data.resume].map(value => ({
+            parameters: [...[data.start, data.end, data.resume].map(dateLabel), reason].map(value => ({
               type: "text",
-              text: dateLabel(value),
+              text: value,
             })),
           }],
         },
@@ -79,6 +83,9 @@ export async function onRequestPost({ request, env }) {
       return json({ success: true, message_id: result.messages[0].id });
     }
     const code = result?.error?.code;
+    if (code === 132000) {
+      return json({ error: "The approved Meta template must accept four body values: start date, end date, resume date, and reason.", fatal: true }, 422);
+    }
     if (code === 132001) {
       return json({ error: "Meta could not find the approved masscom_vacation_notice template in English (en).", fatal: true }, 422);
     }

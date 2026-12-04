@@ -32,6 +32,7 @@ function Notices() {
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [resume, setResume] = useState("");
+  const [reason, setReason] = useState("");
   const [copied, setCopied] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendStatus, setSendStatus] = useState("");
@@ -52,9 +53,11 @@ function Notices() {
   const sendable = recipients.filter(student => student.phone);
   const uniqueRecipients = [...new Map(sendable.map(student => [student.phone, student])).values()];
   const withoutPhone = recipients.filter(student => !student.phone).length;
-  const vacationReady = Boolean(start && end && resume && start <= end && end < resume);
-  const preview = vacationReady && ("Masscom Infotech Education: Your classes will be closed from " + dateLabel(start) + " to " + dateLabel(end) +
-      ". Classes will resume on " + dateLabel(resume) + " Thank You.");
+  const datesReady = Boolean(start && end && resume && start <= end && end < resume);
+  const noticeReason = reason.trim().replace(/\s+/g, " ");
+  const vacationReady = datesReady && Boolean(noticeReason);
+  const preview = vacationReady && ("Masscom Infotech Education: Dear Student Your classes will be closed from " + dateLabel(start) + " to " + dateLabel(end) +
+      " due to " + noticeReason + ". Your Classes will resume on " + dateLabel(resume) + " Thank You.");
 
   async function copyNotice() {
     if (!preview) return;
@@ -87,7 +90,7 @@ function Notices() {
           const response = await fetch("/api/student-notice-send", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ student_id: student.id, start, end, resume }),
+            body: JSON.stringify({ student_id: student.id, start, end, resume, reason: noticeReason }),
           });
           const result = await response.json().catch(() => ({}));
           if (!response.ok || result.success !== true) {
@@ -133,8 +136,10 @@ function Notices() {
           <label className="block space-y-1">Classes resume
             <input className={field} type="date" min={end || undefined} value={resume} onChange={event => { setResume(event.target.value); setCopied(false); }} />
           </label>
-          <p className="text-sm text-slate-300">This approved template includes the three dates only; extra message text cannot be added to it.</p>
-          {start && end && resume && !vacationReady &&
+          <label className="block space-y-1">Reason for closure
+            <input className={field} type="text" required maxLength={120} value={reason} onChange={event => { setReason(event.target.value); setCopied(false); }} />
+          </label>
+          {start && end && resume && !datesReady &&
             <p className="text-amber-200">The last day must be on or after the first day. Classes must resume after the last day.</p>}
         </section>
         <section className={panel}>
