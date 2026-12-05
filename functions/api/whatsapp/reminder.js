@@ -66,6 +66,8 @@ export async function onRequestPost({ request, env }) {
       return json({ error: planItemId ? "This fee installment is no longer due. Refresh the student schedule." : "No unpaid fees are currently due for this student. Refresh the dashboard." }, 409);
     }
 
+    const studentName = (student.student_name || [student.first_name, student.last_name].filter(Boolean).join(" ") || "").replace(/\s+/g, " ").trim();
+    const greeting = studentName ? `${studentName}, ` : ", ";
     const failures = [];
     let accepted = 0;
     for (const item of overdue) {
@@ -76,6 +78,7 @@ export async function onRequestPost({ request, env }) {
         formatAmount(item.remaining_amount),
         String(days),
         "further reminders",
+        greeting,
       ];
       try {
         const response = await fetch(`https://graph.facebook.com/v27.0/${phoneId}/messages`, {
@@ -103,10 +106,11 @@ export async function onRequestPost({ request, env }) {
         }
         const code = result?.error?.code;
         let message = `Meta did not accept the reminder${Number.isInteger(code) ? ` (code ${code})` : ""}.`;
+        if (code === 132000) message = "The approved WhatsApp template has a different number of variables.";
         if (code === 132001) message = "Meta could not find the approved masscom_fee_reminder template in English.";
         if (code === 190 || response.status === 401) message = "Refresh the WhatsApp access token in Cloudflare.";
         failures.push({ period, error: message });
-        if (code === 132001 || code === 190 || response.status === 401) break;
+        if (code === 132000 || code === 132001 || code === 190 || response.status === 401) break;
       } catch {
         failures.push({ period, error: "Meta did not return a response. Check WhatsApp before retrying." });
         break;
