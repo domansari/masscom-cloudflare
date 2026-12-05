@@ -87,7 +87,7 @@ export async function onRequestPost({ request, env }) {
             type: "template",
             template: {
               name: "masscom_fee_reminder",
-              language: { code: "en_US" },
+              language: { code: "en" },
               components: [{
                 type: "body",
                 parameters: parameters.map(text => ({ type: "text", text })),
@@ -103,7 +103,7 @@ export async function onRequestPost({ request, env }) {
         }
         const code = result?.error?.code;
         let message = `Meta did not accept the reminder${Number.isInteger(code) ? ` (code ${code})` : ""}.`;
-        if (code === 132001) message = "Meta could not find the approved masscom_fee_reminder template in English (US).";
+        if (code === 132001) message = "Meta could not find the approved masscom_fee_reminder template in English.";
         if (code === 190 || response.status === 401) message = "Refresh the WhatsApp access token in Cloudflare.";
         failures.push({ period, error: message });
         if (code === 132001 || code === 190 || response.status === 401) break;
