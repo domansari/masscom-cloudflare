@@ -6,7 +6,7 @@ export async function onRequestPost({request,env}) {
   const email=String(body?.email||'').trim().toLowerCase();
   const admins=(await env.DB.prepare("SELECT id,email FROM admin_users WHERE role='admin' LIMIT 2").all()).results;
   // With multiple admins the deployment must explicitly designate the recovery owner.
-  const owner=String(env.RECOVERY_ADMIN_EMAIL|| (admins.length===1?admins[0].email:'info@masscom.co.in')).trim().toLowerCase();
+  const owner='info@masscom.co.in';
   if(!email||email!==owner) return Response.json({error:'Check the recovery administrator email.'},{status:400});
   const admin=await env.DB.prepare("SELECT id FROM admin_users WHERE email=? AND role='admin'").bind(email).first();
   if(!admin) return Response.json({error:'Recovery unavailable'},{status:403});
