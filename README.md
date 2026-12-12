@@ -27,7 +27,7 @@ npm run build
 
 # Certificate staff access
 
-The `verifier` role can create certificates, list and view them, open the print view, edit the existing editable fields, and use public certificate verification. Certificate deletion requires an administrator session and that administrator's password. Authenticator enrollment, activation, and recovery require an administrator session.
+The `verifier` role can create certificates, list and view them, open the print view, edit the existing editable fields, and use public certificate verification. Certificate deletion requires an administrator session and that administrator's password.
 
 Run `node --test tests/certificate-roles.test.mjs` with Node.js 24 to exercise these permissions against a local SQLite fixture.
 
