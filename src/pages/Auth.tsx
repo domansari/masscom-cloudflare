@@ -1,3 +1,4 @@
+import AdminRecovery from './AdminRecovery';
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -393,6 +394,7 @@ export default function Auth() {
                     : "Sign In"}
             </Button>
           </form>
+          {!setupMode && !recoverMode && !profile && <AdminRecovery key={email} email={email} />}
 
           {!setupMode && profile?.role !== "verifier" && (
             <Button
