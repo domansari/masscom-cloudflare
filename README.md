@@ -27,7 +27,7 @@ npm run build
 
 # Certificate staff access
 
-The `verifier` role can create certificates, list and view them, open the print view, edit the existing editable fields, and use public certificate verification. Certificate deletion requires an administrator session and that administrator's password.
+Administrators can use the **Add user** control beside Sign Out to create staff (`verifier`) accounts, reset their passwords, and remove their access. Staff sign in using their own email and password and can add or edit certificates, marksheets, student records, ID cards, and student photos. Delete actions require an administrator session and the administrator's password; removing a staff user disables sign-in while preserving record attribution.
 
 Run `node --test tests/certificate-roles.test.mjs` with Node.js 24 to exercise these permissions against a local SQLite fixture.
 
@@ -39,16 +39,14 @@ Run `node --test tests/certificate-roles.test.mjs` with Node.js 24 to exercise t
 
 ## Student register rollout
 
-Before publishing the student register, apply [migration 0008](migrations/0008_students.sql) to the production D1 database bound as `DB` (and to any preview database). It creates a separate student register; existing certificates and mark sheets remain unchanged. The `/students` page and `/api/students` endpoints require an administrator session. Archiving keeps the student record and can be reversed from the archived records view.
+Before publishing the student register, apply [migration 0008](migrations/0008_students.sql) to the production D1 database bound as `DB` (and to any preview database). It creates a separate student register; existing certificates and mark sheets remain unchanged. The `/students` page and student read/create/edit endpoints allow authenticated staff and administrators. Permanent deletion requires an administrator session and the administrator's password. Archiving keeps the student record and can be reversed from the archived records view.
 
 For the expanded enrollment form, apply [migration 0009](migrations/0009_student_enrollment_fields.sql) to the same D1 database before publishing the updated Pages code. It adds family, gender/category, session, fee, referral, and Aadhaar-last-four fields and backfills the first name from existing student names.
 
-For private student photos, create an R2 bucket named `masscom-student-files` and leave public access/custom domains disabled. In the Pages project settings, add an R2 bucket binding named `STUDENT_FILES` pointing to that bucket for production (and preview if used). Apply [migration 0010](migrations/0010_student_documents.sql) to the same D1 database before publishing the photo-upload code. The `/api/students/files` endpoint requires an administrator session, accepts JPG, PNG, or WebP student photos up to 5 MB, validates file signatures, and returns downloads as private attachments.
+For private student photos, create an R2 bucket named `masscom-student-files` and leave public access/custom domains disabled. In the Pages project settings, add an R2 bucket binding named `STUDENT_FILES` pointing to that bucket for production (and preview if used). Apply [migration 0010](migrations/0010_student_documents.sql) to the same D1 database before publishing the photo-upload code. The `/api/students/files` endpoint allows staff to view or upload JPG, PNG, or WebP student photos up to 5 MB, validates file signatures, and returns downloads as private attachments. Deleting a photo requires an administrator session.
 
 The enrollment form requires a student photo, shares its course dropdown with certificate generation, and does not collect a referral enrollment number or other document uploads.
 
-## Provision a confirmed verifier
+## Staff account management
 
-After confirming the recipient email and permissions, a Cloudflare administrator with D1 write access can run `node scripts/prepare-verifier.mjs <confirmed-email>` in a private terminal. The command generates a random password and an insert statement. It does not connect to D1. Use the insert in the production D1 console after deployment, verify that it inserted one row, and share the generated password privately with the intended recipient. Keep the generated password and statement out of source control and shared logs. An existing email is never updated by the statement.
-
-To revoke access, update the intended account to `role = 'disabled'` with a `WHERE` clause that matches its ID and current `verifier` role. This blocks new logins and existing sessions while retaining certificate attribution. To restore access, issue a new password hash and remove that account's old sessions before reenabling it.
+An administrator can create staff accounts, reset their passwords, or remove their access from the **Add user** dialog in the application header. Staff passwords are 8–20 characters. Removed accounts are disabled and their active sessions are revoked, while historical record attribution remains intact. A disabled email can be created again from the dialog.
