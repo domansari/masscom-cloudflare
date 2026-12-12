@@ -1,7 +1,7 @@
 import {useState} from 'react';
 
-export default function AdminRecovery({email}:{email:string}) {
-  const [purpose,setPurpose]=useState('login');
+export default function AdminRecovery({email,initialPurpose='login'}:{email:string;initialPurpose?:'login'|'reset'}) {
+  const [purpose,setPurpose]=useState<'login'|'reset'>(initialPurpose);
   const [sent,setSent]=useState(false);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
@@ -30,11 +30,11 @@ export default function AdminRecovery({email}:{email:string}) {
     finally{setBusy(false)}
   }
   const field='block w-full rounded p-2 bg-white text-black';
-  return <details className="mt-4 text-white">
-    <summary className="cursor-pointer">Admin WhatsApp OTP / Forgot password</summary>
+  return <div className="mt-4 text-white space-y-3">
+    <p className="text-sm text-gray-200">Receive a one-time sign-in code or reset your password using the code sent to the registered WhatsApp number.</p>
     <fieldset disabled={busy} className="mt-3 space-y-3">
       <select className={field} aria-label="Emergency access" value={purpose} onChange={e=>{clear();setPurpose(e.target.value)}}>
-        <option value="login">Sign in once</option><option value="reset">Reset password</option>
+        <option value="login">Sign in with WhatsApp code</option><option value="reset">Forgot password</option>
       </select>
       <button type="button" className="underline" onClick={()=>run('send')}>Send WhatsApp code</button>
       <p role="status">{notice}</p>
@@ -47,5 +47,5 @@ export default function AdminRecovery({email}:{email:string}) {
         <button type="button" className="underline" onClick={()=>run('verify')}>Verify and continue</button>
       </>}
     </fieldset>
-  </details>
+  </div>
 }
