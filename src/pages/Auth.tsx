@@ -47,6 +47,20 @@ export default function Auth() {
     }
   }
 
+  const emailField = (
+    <div className="space-y-2">
+      <Label htmlFor="email" className="text-white">Email</Label>
+      <Input
+        id="email"
+        type="email"
+        autoComplete="username"
+        value={email}
+        onChange={e => setEmail(e.target.value)}
+        required
+      />
+    </div>
+  );
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-8 bg-black/40 px-4 py-8 sm:py-12">
       <Card className="w-full max-w-md bg-white/10 backdrop-blur-lg border-white/20">
@@ -74,51 +88,45 @@ export default function Auth() {
             </Button>
           </div>
 
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-white">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="username"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
+          {method === "password" ? (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {emailField}
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-white">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? "Please wait..." : "Sign In"}
+              </Button>
+              <Button
+                type="button"
+                variant="link"
+                className="w-full text-white"
+                onClick={() => {
+                  setRecoveryPurpose("reset");
+                  setMethod("whatsapp");
+                }}
+              >
+                Forgot password?
+              </Button>
+            </form>
+          ) : (
+            <div className="space-y-5">
+              {emailField}
+              <AdminRecovery
+                key={recoveryPurpose}
+                email={email}
+                initialPurpose={recoveryPurpose}
               />
             </div>
-
-            {method === "password" ? (
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-white">Password</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? "Please wait..." : "Sign In"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="link"
-                  className="w-full text-white"
-                  onClick={() => {
-                    setRecoveryPurpose("reset");
-                    setMethod("whatsapp");
-                  }}
-                >
-                  Forgot password?
-                </Button>
-              </form>
-            ) : (
-              <AdminRecovery key={recoveryPurpose} email={email} initialPurpose={recoveryPurpose} />
-            )}
-          </div>
+          )}
         </CardContent>
       </Card>
     </div>
