@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { LogOut, User } from 'lucide-react';
+import AdminUsersDialog from '@/components/AdminUsersDialog';
 
 const Header = () => {
   const { user, profile, signOut } = useAuth();
@@ -32,6 +33,7 @@ const Header = () => {
               </span>
             </div>
             
+            {profile?.role === "admin" && <AdminUsersDialog />}
             <Button
               variant="outline"
               size="sm"
