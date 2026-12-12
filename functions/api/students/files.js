@@ -1,4 +1,4 @@
-import { requireAdmin, sameOrigin } from "../_admin.js";
+import { requireAdmin, requireCertificateUser, sameOrigin } from "../_admin.js";
 
 const documentTypes = new Set(["photo"]);
 const maxFileSize = 5 * 1024 * 1024;
@@ -36,7 +36,7 @@ export async function onRequest({ request, env }) {
     const method = request.method;
     if (!["GET", "POST", "DELETE"].includes(method)) return json({ error: "Method not allowed" }, 405);
     if (method !== "GET" && !sameOrigin(request)) return json({ error: "Forbidden" }, 403);
-    const account = await requireAdmin(request, env);
+    const account = await (method === "DELETE" ? requireAdmin : requireCertificateUser)(request, env);
     if (account.error) return json({ error: account.error }, account.status);
 
     const url = new URL(request.url);
