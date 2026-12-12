@@ -1,5 +1,5 @@
 import { confirmDeletePassword } from "./_delete-password.js";
-import { requireAdmin, sameOrigin } from "./_admin.js";
+import { requireAdmin, requireCertificateUser, sameOrigin } from "./_admin.js";
 import { buildEnrollmentNo } from "./_student-enrollment.js";
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -14,8 +14,9 @@ export async function onRequest({ request, env }) {
     const method = request.method;
     if (!["GET", "POST", "PUT", "DELETE"].includes(method)) return json({ error: "Method not allowed" }, 405);
     if (method !== "GET" && !sameOrigin(request)) return json({ error: "Forbidden" }, 403);
-    const account = await requireAdmin(request, env);
+    const account = await (method === "DELETE" ? requireAdmin : requireCertificateUser)(request, env);
     if (account.error) return json({ error: account.error }, account.status);
+    const actorId = account.adminId || account.id;
 
     const url = new URL(request.url);
     if (method === "GET") {
@@ -56,7 +57,7 @@ export async function onRequest({ request, env }) {
       await env.DB.prepare(`INSERT INTO student_id_cards (id, student_id, registration_no, created_by)
         VALUES (?, ?, ?, ?)
         ON CONFLICT(student_id) DO UPDATE SET registration_no = excluded.registration_no, updated_at = CURRENT_TIMESTAMP`)
-        .bind(cardId, studentId, registrationNo, account.adminId).run();
+        .bind(cardId, studentId, registrationNo, actorId).run();
       const saved = await env.DB.prepare(`${selectCards} WHERE c.student_id = ? LIMIT 1`).bind(studentId).first();
       return json({ success: true, data: saved }, 201);
     }
