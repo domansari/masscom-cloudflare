@@ -15,6 +15,7 @@ export default function Auth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [recoveryPurpose, setRecoveryPurpose] = useState<"login" | "reset">("login");
 
   const { signIn } = useAuth();
   const navigate = useNavigate();
@@ -64,7 +65,10 @@ export default function Auth() {
             <Button
               type="button"
               variant={method === "whatsapp" ? "default" : "outline"}
-              onClick={() => setMethod("whatsapp")}
+              onClick={() => {
+                setRecoveryPurpose("login");
+                setMethod("whatsapp");
+              }}
             >
               WhatsApp code
             </Button>
@@ -99,9 +103,20 @@ export default function Auth() {
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? "Please wait..." : "Sign In"}
                 </Button>
+                <Button
+                  type="button"
+                  variant="link"
+                  className="w-full text-white"
+                  onClick={() => {
+                    setRecoveryPurpose("reset");
+                    setMethod("whatsapp");
+                  }}
+                >
+                  Forgot password?
+                </Button>
               </form>
             ) : (
-              <AdminRecovery email={email} />
+              <AdminRecovery key={recoveryPurpose} email={email} initialPurpose={recoveryPurpose} />
             )}
           </div>
         </CardContent>
