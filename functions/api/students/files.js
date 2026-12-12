@@ -38,6 +38,7 @@ export async function onRequest({ request, env }) {
     if (method !== "GET" && !sameOrigin(request)) return json({ error: "Forbidden" }, 403);
     const account = await (method === "DELETE" ? requireAdmin : requireCertificateUser)(request, env);
     if (account.error) return json({ error: account.error }, account.status);
+    const actorId = account.adminId || account.id;
 
     const url = new URL(request.url);
     const studentId = url.searchParams.get("student_id");
@@ -109,7 +110,7 @@ export async function onRequest({ request, env }) {
           file_size = excluded.file_size,
           uploaded_by = excluded.uploaded_by,
           created_at = CURRENT_TIMESTAMP
-      `).bind(studentId, type, key, String(file.name || "upload").slice(0, 180), verified.mime, file.size, account.adminId).run();
+      `).bind(studentId, type, key, String(file.name || "upload").slice(0, 180), verified.mime, file.size, actorId).run();
     } catch (error) {
       await env.STUDENT_FILES.delete(key);
       throw error;
