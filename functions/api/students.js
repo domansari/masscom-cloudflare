@@ -1,5 +1,5 @@
 import { confirmDeletePassword } from "./_delete-password.js";
-import { requireAdmin, sameOrigin } from "./_admin.js";
+import { requireAdmin, requireCertificateUser, sameOrigin } from "./_admin.js";
 import { certificateCourseOptions } from "./_exam-courses.js";
 import { batchTimings, buildEnrollmentNo, normalizeSessionYear } from "./_student-enrollment.js";
 import { buildBaseFeePlan, courseDurationMonths, feePlanStatements, feeWaiverLimit } from "./_student-fee-plan.js";
@@ -73,8 +73,9 @@ export async function onRequest({ request, env }) {
     const method = request.method;
     if (!["GET", "POST", "PUT", "DELETE"].includes(method)) return json({ error: "Method not allowed" }, 405);
     if (method !== "GET" && !sameOrigin(request)) return json({ error: "Forbidden" }, 403);
-    const account = await requireAdmin(request, env);
+    const account = await (method === "DELETE" ? requireAdmin : requireCertificateUser)(request, env);
     if (account.error) return json({ error: account.error }, account.status);
+    const actorId = account.adminId || account.id;
 
     if (method === "GET") {
       const result = await env.DB.prepare(
@@ -137,9 +138,9 @@ export async function onRequest({ request, env }) {
       const columns = ["id", ...writeFields, "is_active", "created_by"];
       const studentInsert = env.DB.prepare(
         "INSERT INTO students (" + columns.join(", ") + ") VALUES (" + Array(columns.length).fill("?").join(", ") + ")"
-      ).bind(recordId, ...values, isActive, account.adminId);
+      ).bind(recordId, ...values, isActive, actorId);
       const plan = buildBaseFeePlan({ ...student, id: recordId });
-      const statements = [studentInsert, ...await feePlanStatements(env, plan, account.adminId)];
+      const statements = [studentInsert, ...await feePlanStatements(env, plan, actorId)];
       [result] = await env.DB.batch(statements);
     } else {
       const planChanged = baseChanged || waiverChanged;
@@ -157,7 +158,7 @@ export async function onRequest({ request, env }) {
       if (planChanged) {
         statements.push(env.DB.prepare("DELETE FROM student_fee_plan_items WHERE student_id = ? AND fee_category IN (?, ?)").bind(id, "Admission Fee", "Monthly Fee"));
         const plan = buildBaseFeePlan({ ...student, id });
-        statements.push(...await feePlanStatements(env, plan, account.adminId));
+        statements.push(...await feePlanStatements(env, plan, actorId));
       }
       if (existingCard && enrollment) {
         statements.push(env.DB.prepare("UPDATE student_id_cards SET registration_no = ?, updated_at = CURRENT_TIMESTAMP WHERE student_id = ?").bind(enrollment, id));
