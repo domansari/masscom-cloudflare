@@ -18,7 +18,8 @@ export default function AdminRecovery({email}:{email:string}) {
     try{
       const res=await fetch('/api/wa-recovery',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({email,purpose,action,...(action==='verify'?{code,password}:{})})});
-      const data=await res.json();
+      const data=await res.json().catch(()=>null);
+      if(!data || (res.ok && !(data.ok || data.success)))throw Error('Unexpected server response (HTTP '+res.status+'). Please try again.');
       if(!res.ok)throw Error(data.error||'Try again.');
       clear();
       if(action==='send'){
